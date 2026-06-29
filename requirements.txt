@@ -1,0 +1,55 @@
+# Core Framework
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+pydantic-settings==2.7.1
+
+# Agent & LLM
+langgraph==0.2.60
+langchain==0.3.14
+langchain-openai==0.2.14
+langchain-core==0.3.29
+
+# HTTP & Async
+httpx==0.28.1
+aiofiles==24.1.0
+sse-starlette==2.2.1
+
+# Database (optional)
+asyncpg==0.30.0
+aiomysql==0.2.0
+
+# Email (optional)
+aiosmtplib==3.0.2
+
+# Observability
+opentelemetry-api==1.29.0
+opentelemetry-sdk==1.29.0
+opentelemetry-exporter-otlp==1.29.0
+opentelemetry-instrumentation-fastapi==0.50b0
+opentelemetry-instrumentation-httpx==0.50b0
+structlog==24.4.0
+
+# Resilience
+circuitbreaker==2.0.0
+tenacity==9.0.0
+
+# Configuration
+json5==0.10.0
+python-dotenv==1.0.1
+
+# Redis (optional session storage)
+redis==5.2.1
+
+# Security
+python-multipart==0.0.18
+
+# Testing
+pytest==8.3.4
+pytest-asyncio==0.25.2
+pytest-cov==6.0.0
+
+# Development
+black==24.10.0
+ruff==0.8.4
+mypy==1.14.1

@@ -1,0 +1,180 @@
+# Default values for private-react-agent
+
+replicaCount: 2
+
+image:
+  repository: private-react-agent
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "8080"
+  prometheus.io/path: "/metrics"
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+service:
+  type: ClusterIP
+  port: 8080
+
+ingress:
+  enabled: false
+  className: "nginx"
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+  hosts:
+    - host: react-agent.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+  #  - secretName: react-agent-tls
+  #    hosts:
+  #      - react-agent.local
+
+resources:
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+  requests:
+    cpu: 250m
+    memory: 512Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          labelSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values:
+                  - private-react-agent
+          topologyKey: kubernetes.io/hostname
+
+# Application configuration
+config:
+  # API Keys (will be stored in secret)
+  apiKeys: "change-me-in-production"
+
+  # LLM Gateway
+  llmGatewayUrl: "http://litellm:4000"
+  llmModel: "gpt-4o"
+
+  # MCP Gateway
+  mcpEnabled: false
+  mcpGatewayUrl: "http://mcp-server:3000"
+
+  # Session
+  sessionTtl: 3600
+
+  # Observability
+  otelEnabled: true
+  otelEndpoint: "http://jaeger:4318"
+  logLevel: "INFO"
+  logFormat: "json"
+
+# Secrets (should be overridden in production)
+secrets:
+  llmGatewayApiKey: ""
+  mcpApiKey: ""
+  openaiApiKey: ""
+  anthropicApiKey: ""
+  togetheraiApiKey: ""
+
+# Redis configuration
+redis:
+  enabled: true
+  architecture: standalone
+  auth:
+    enabled: false
+  master:
+    persistence:
+      enabled: true
+      size: 1Gi
+
+# LiteLLM deployment
+litellm:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: ghcr.io/berriai/litellm
+    tag: main-latest
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 100m
+      memory: 256Mi
+
+# Jaeger for tracing (optional)
+jaeger:
+  enabled: false
+  # Use jaeger-operator or standalone deployment
+
+# Health check configuration
+healthCheck:
+  livenessProbe:
+    httpGet:
+      path: /v1/health/liveness
+      port: http
+    initialDelaySeconds: 10
+    periodSeconds: 30
+    timeoutSeconds: 10
+    failureThreshold: 3
+  readinessProbe:
+    httpGet:
+      path: /v1/health/readiness
+      port: http
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+# Volume mounts
+volumes:
+  - name: tmp
+    emptyDir: {}
+  - name: data
+    emptyDir: {}
+
+volumeMounts:
+  - name: tmp
+    mountPath: /tmp
+  - name: data
+    mountPath: /data

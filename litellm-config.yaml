@@ -1,0 +1,107 @@
+# LiteLLM Gateway Configuration
+# https://docs.litellm.ai/docs/proxy/configs
+
+model_list:
+  # OpenAI Models
+  - model_name: gpt-4o
+    litellm_params:
+      model: openai/gpt-4o
+      api_key: os.environ/OPENAI_API_KEY
+
+  - model_name: gpt-4o-mini
+    litellm_params:
+      model: openai/gpt-4o-mini
+      api_key: os.environ/OPENAI_API_KEY
+
+  - model_name: gpt-4-turbo
+    litellm_params:
+      model: openai/gpt-4-turbo
+      api_key: os.environ/OPENAI_API_KEY
+
+  # Anthropic Models
+  - model_name: claude-3-5-sonnet
+    litellm_params:
+      model: anthropic/claude-3-5-sonnet-20241022
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+  - model_name: claude-3-opus
+    litellm_params:
+      model: anthropic/claude-3-opus-20240229
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+  - model_name: claude-3-haiku
+    litellm_params:
+      model: anthropic/claude-3-haiku-20240307
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+  # Together AI (Open Source Models)
+  - model_name: llama-3-70b
+    litellm_params:
+      model: together_ai/meta-llama/Llama-3-70b-chat-hf
+      api_key: os.environ/TOGETHERAI_API_KEY
+
+  - model_name: llama-3-8b
+    litellm_params:
+      model: together_ai/meta-llama/Llama-3-8b-chat-hf
+      api_key: os.environ/TOGETHERAI_API_KEY
+
+  - model_name: mixtral-8x7b
+    litellm_params:
+      model: together_ai/mistralai/Mixtral-8x7B-Instruct-v0.1
+      api_key: os.environ/TOGETHERAI_API_KEY
+
+# LiteLLM Settings
+litellm_settings:
+  # Enable caching
+  cache: true
+  cache_params:
+    type: redis
+    host: redis
+    port: 6379
+    ttl: 3600
+
+  # Request timeout
+  request_timeout: 120
+
+  # Retry settings
+  num_retries: 3
+  retry_after: 5
+
+  # Logging
+  set_verbose: false
+
+  # Drop unmapped params
+  drop_params: true
+
+# General settings
+general_settings:
+  # Master key for admin access
+  master_key: os.environ/LITELLM_MASTER_KEY
+
+  # Database for tracking (optional)
+  # database_url: os.environ/DATABASE_URL
+
+  # Enable alerting (optional)
+  # alerting:
+  #   - slack
+
+  # Custom callbacks (optional)
+  # success_callback: []
+  # failure_callback: []
+
+# Router settings for load balancing
+router_settings:
+  # Routing strategy: simple-shuffle, least-busy, usage-based-routing, latency-based-routing
+  routing_strategy: simple-shuffle
+
+  # Number of retries before failing
+  num_retries: 3
+
+  # Timeout for each request
+  timeout: 120
+
+  # Allowed fails before removing model from rotation
+  allowed_fails: 3
+
+  # Cooldown time after failure (seconds)
+  cooldown_time: 60

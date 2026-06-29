@@ -1,0 +1,96 @@
+{
+  // Private ReAct Agent Configuration
+  // This file supports JSON5 syntax (comments, trailing commas, etc.)
+  // Environment variables can be interpolated using ${VAR_NAME} syntax
+
+  "agent": {
+    "name": "Private ReAct Agent",
+    "system_prompt": "You are a helpful AI assistant with access to various tools. Use the tools when needed to help answer questions and complete tasks. Always explain your reasoning and the results of tool usage. Be concise but thorough.",
+    "max_iterations": 10,
+    "max_execution_time": 300
+  },
+
+  "llm": {
+    "gateway_url": "${LLM_GATEWAY_URL}",
+    "api_key": "${LLM_GATEWAY_API_KEY}",
+    "model": "${LLM_MODEL}",
+    "timeout": 60,
+    "max_retries": 3,
+    "temperature": 0.7,
+    "max_tokens": 4096
+  },
+
+  "mcp": {
+    "enabled": false,
+    "base_url": "${MCP_GATEWAY_URL}",
+    "api_key": "${MCP_API_KEY}",
+    "tool_cache_ttl": 300,
+    "timeout": 30,
+    "required_servers": [
+      {
+        "name": "filesystem",
+        "required_tools": ["read_file", "write_file", "list_directory"]
+      }
+    ]
+  },
+
+  "tools": {
+    "calculator": {
+      "enabled": true
+    },
+    "python_executor": {
+      "enabled": true,
+      "timeout": 30
+    },
+    "web_search": {
+      "enabled": false,
+      "timeout": 30
+    },
+    "file_operation": {
+      "enabled": true,
+      "timeout": 30
+    },
+    "database": {
+      "enabled": false,
+      "timeout": 30
+    },
+    "http_request": {
+      "enabled": true,
+      "timeout": 30
+    },
+    "email": {
+      "enabled": false,
+      "timeout": 30
+    },
+    // Allowed paths for file operations
+    "allowed_paths": ["/tmp", "/data"]
+  },
+
+  "session": {
+    "ttl": 3600,
+    "max_sessions": 1000,
+    "storage_type": "memory"  // "memory" or "redis"
+  },
+
+  "observability": {
+    "enabled": true,
+    "otlp_endpoint": "${OTEL_EXPORTER_OTLP_ENDPOINT}",
+    "service_name": "${OTEL_SERVICE_NAME}",
+    "log_level": "${LOG_LEVEL}",
+    "log_format": "${LOG_FORMAT}",
+    "sample_rate": 1.0
+  },
+
+  "resilience": {
+    "llm_circuit_breaker": {
+      "failure_threshold": 5,
+      "recovery_timeout": 30
+    },
+    "mcp_circuit_breaker": {
+      "failure_threshold": 3,
+      "recovery_timeout": 60
+    },
+    "retry_multiplier": 1.0,
+    "retry_max_wait": 60
+  }
+}

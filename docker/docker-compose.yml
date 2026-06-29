@@ -1,0 +1,128 @@
+version: '3.8'
+
+services:
+  # ReAct Agent
+  react-agent:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      # API Authentication
+      - API_KEYS=${API_KEYS:-dev-key-123}
+      # LLM Gateway
+      - LLM_GATEWAY_URL=http://litellm:4000
+      - LLM_GATEWAY_API_KEY=${LITELLM_API_KEY:-}
+      - LLM_MODEL=${LLM_MODEL:-gpt-4o}
+      # MCP Gateway (optional)
+      - MCP_ENABLED=${MCP_ENABLED:-false}
+      - MCP_GATEWAY_URL=http://mcp-server:3000
+      - MCP_API_KEY=${MCP_API_KEY:-}
+      # Session Management
+      - SESSION_TTL=3600
+      - REDIS_URL=redis://redis:6379
+      # Observability
+      - OTEL_ENABLED=${OTEL_ENABLED:-true}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318
+      - OTEL_SERVICE_NAME=private-react-agent
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - LOG_FORMAT=json
+    depends_on:
+      litellm:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/v1/health/liveness"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    volumes:
+      - agent-data:/data
+    networks:
+      - agent-network
+    restart: unless-stopped
+
+  # LiteLLM Gateway
+  litellm:
+    image: ghcr.io/berriai/litellm:main-latest
+    ports:
+      - "4000:4000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - TOGETHERAI_API_KEY=${TOGETHERAI_API_KEY:-}
+      - LITELLM_MASTER_KEY=${LITELLM_API_KEY:-sk-litellm-master-key}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    volumes:
+      - ../litellm-config.yaml:/app/config.yaml:ro
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    networks:
+      - agent-network
+    restart: unless-stopped
+
+  # Redis (for caching and sessions)
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - agent-network
+    restart: unless-stopped
+
+  # Jaeger (Observability)
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    ports:
+      - "16686:16686"  # UI
+      - "4318:4318"    # OTLP HTTP
+      - "4317:4317"    # OTLP gRPC
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    networks:
+      - agent-network
+    restart: unless-stopped
+
+  # MCP Server (Example: Filesystem server)
+  mcp-server:
+    image: node:20-alpine
+    working_dir: /app
+    ports:
+      - "3000:3000"
+    environment:
+      - MCP_SERVER_PORT=3000
+      - ALLOWED_PATHS=/data
+    volumes:
+      - agent-data:/data
+      - ./mcp-server:/app
+    command: ["sh", "-c", "npm install && npm start"]
+    profiles:
+      - mcp
+    networks:
+      - agent-network
+    restart: unless-stopped
+
+volumes:
+  agent-data:
+  redis-data:
+
+networks:
+  agent-network:
+    driver: bridge

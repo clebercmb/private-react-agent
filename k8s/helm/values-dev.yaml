@@ -1,0 +1,52 @@
+# Development values for private-react-agent
+
+replicaCount: 1
+
+image:
+  pullPolicy: Always
+  tag: "dev"
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 256Mi
+
+autoscaling:
+  enabled: false
+
+config:
+  apiKeys: "dev-key-123,dev-key-456"
+  llmGatewayUrl: "http://litellm:4000"
+  llmModel: "gpt-4o-mini"
+  mcpEnabled: false
+  otelEnabled: true
+  logLevel: "DEBUG"
+  logFormat: "console"
+
+# Use local secrets for development
+secrets:
+  llmGatewayApiKey: "sk-dev-litellm-key"
+
+redis:
+  enabled: true
+  master:
+    persistence:
+      enabled: false
+
+litellm:
+  enabled: true
+  replicaCount: 1
+
+jaeger:
+  enabled: true
+
+ingress:
+  enabled: true
+  hosts:
+    - host: react-agent.dev.local
+      paths:
+        - path: /
+          pathType: Prefix
